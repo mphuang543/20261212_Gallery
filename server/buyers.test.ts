@@ -54,7 +54,7 @@ describe("buyers router", () => {
   });
 
   it("turns an inquiry into a buyer once, carrying over the artwork's category", async () => {
-    vi.mocked(bq.buyerFromInquiry).mockResolvedValueOnce(null);
+    vi.mocked(bq.buyerFromInquiry).mockResolvedValueOnce(null as never);
     vi.mocked(bq.getInquiry).mockResolvedValueOnce({
       id: inquiryId,
       artworkId,

@@ -48,6 +48,8 @@ vi.mock("./db", () => ({
   claimFirstAdmin: vi.fn(),
 }));
 
+vi.mock("./buyers-db", () => ({}));
+
 const { sanitizeBasename } = await import("./routers");
 const { storageDeleteOwned, StorageError } = await import("./_core/storage");
 const { registerLocalUser, EmailTakenError } = await import("./_core/auth");
