@@ -13,3 +13,6 @@ dist/
 *.key
 *.p12
 *.pfx
+
+# 本機上傳的作品圖片與配樂（不進 git）
+uploads/

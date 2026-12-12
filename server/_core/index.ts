@@ -11,6 +11,7 @@ import { createContext } from "./context";
 import { serveAppStorage } from "./storage";
 import { handleJobCallback } from "./jobs";
 import { mountClient } from "./serve";
+import { handleUpload, serveUpload } from "../uploads";
 import { env } from "./env";
 import { closeDb } from "./db";
 import { createShutdown } from "./shutdown";
@@ -50,6 +51,10 @@ app.use(
 
 // Scoped per-app file storage (DESIGN §5.6): 307 → short-lived signed S3 URL.
 app.all("/app-storage/*", (c) => serveAppStorage(c));
+
+// 本機上傳（作品圖片、配樂）— 見 server/uploads.ts
+app.post("/api/upload", (c) => handleUpload(c));
+app.get("/uploads/*", (c) => serveUpload(c));
 
 // Platform-signed scheduled-job callback (DESIGN §8.4). The body runs in THIS
 // app's runtime; the platform only triggers on schedule. handleJobCallback

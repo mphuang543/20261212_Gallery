@@ -13,6 +13,7 @@ import {
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { RichTextToolbar } from "@/components/admin/RichTextToolbar";
 import { ImageUrlManager } from "@/components/admin/ImageUrlManager";
+import { UploadButton } from "@/components/admin/UploadButton";
 import { RichText } from "@/components/site/RichText";
 import { cn } from "@/lib/utils";
 
@@ -793,13 +794,22 @@ export default function AdminArtworkEditor() {
             id="music"
             no="05"
             title="配樂"
-            description="選填。貼上音檔網址，作品頁會出現一個播放按鈕。建議 60–120 秒的環境音樂。"
+            description="選填。上傳音檔或貼上網址，作品頁會出現一個播放按鈕。建議 60–120 秒的環境音樂。"
           >
             <div className="grid gap-5 sm:grid-cols-2">
+              <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+                <UploadButton
+                  kind="audio"
+                  accept="audio/mpeg,audio/wav,audio/x-wav,audio/ogg,audio/mp4,audio/x-m4a,.mp3,.wav,.m4a,.ogg"
+                  label="從電腦上傳配樂"
+                  onUploaded={(urls) => set("musicUrl", urls[0])}
+                />
+                <p className="text-[11px] text-muted-foreground">MP3 / WAV / M4A，30 MB 以內。</p>
+              </div>
               <Field
                 label="配樂網址"
                 htmlFor="musicUrl"
-                hint="mp3 / wav 的完整網址"
+                hint="上傳後會自動填入；也可貼外部網址"
                 className="sm:col-span-2"
               >
                 <input
@@ -833,7 +843,7 @@ export default function AdminArtworkEditor() {
             id="images"
             no="06"
             title="圖片"
-            description="以網址填入。第一張就是主視覺，會用在作品卡與首頁；其餘會出現在作品頁的縮圖列。"
+            description="從電腦上傳或貼上網址。第一張就是主視覺，會用在作品卡與首頁；其餘會出現在作品頁的縮圖列。"
           >
             <ImageUrlManager urls={form.imageUrls} onChange={(next) => set("imageUrls", next)} />
           </SectionCard>

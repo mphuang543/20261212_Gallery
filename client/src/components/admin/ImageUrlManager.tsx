@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ArrowDown, ArrowUp, ImageOff, Star, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { UploadButton } from "@/components/admin/UploadButton";
 
 /**
  * 圖片網址管理：一次貼多個網址、即時縮圖、指定主視覺、調整順序。
@@ -29,6 +30,12 @@ export function ImageUrlManager({
     setBulk("");
   }
 
+  function addUploaded(incoming: string[]) {
+    const merged = [...urls];
+    for (const u of incoming) if (!merged.includes(u)) merged.push(u);
+    onChange(merged.slice(0, 24));
+  }
+
   function move(index: number, dir: -1 | 1) {
     const next = [...urls];
     const target = index + dir;
@@ -39,9 +46,19 @@ export function ImageUrlManager({
 
   return (
     <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-3 border border-hairline bg-card/60 px-4 py-4">
+        <UploadButton
+          kind="image"
+          accept="image/jpeg,image/png,image/webp,image/gif"
+          multiple
+          label="從電腦上傳圖片"
+          onUploaded={addUploaded}
+        />
+        <p className="text-[11px] text-muted-foreground">JPG / PNG / WebP，每張 20 MB 以內，可一次選多張。</p>
+      </div>
       <div>
         <label htmlFor="bulk-urls" className="mb-2 block text-xs tracking-[0.12em] text-ink/70">
-          貼上圖片網址（可一次多個，用換行或逗號分隔）
+          或貼上圖片網址（可一次多個，用換行或逗號分隔）
         </label>
         <textarea
           id="bulk-urls"
