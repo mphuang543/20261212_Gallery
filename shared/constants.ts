@@ -8,7 +8,7 @@ export function sessionCookieName(slug: string): string {
   return `app_session_${slug}`;
 }
 
-export const USER_ROLES = ["user", "admin"] as const;
+export const USER_ROLES = ["user", "assistant", "admin"] as const;
 export type UserRole = (typeof USER_ROLES)[number];
 
 // Most calls one tRPC HTTP batch may carry. The server rejects a bigger batch

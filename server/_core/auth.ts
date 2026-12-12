@@ -44,7 +44,7 @@ export const MISSING_USER_HASH = "$2b$10$.1jn/RdFMgdVWkv51N63jeEquuH2VX5kw1z0nKL
 
 function toSessionUser(row: typeof users.$inferSelect): SessionUser {
   // password_hash is intentionally dropped here — never leaves the auth layer.
-  return { id: row.id, email: row.email, name: row.name, role: row.role as UserRole };
+  return { id: row.id, email: row.email, name: row.name, role: row.role as UserRole, permissions: row.permissions ?? [] };
 }
 
 class LocalAuthProvider implements AuthProvider {
@@ -168,7 +168,7 @@ export async function registerLocalUser(email: string, password: string, name?: 
       .insert(users)
       .values({ email: email.toLowerCase(), passwordHash, name: name ?? null })
       .returning();
-    return { id: row.id, email: row.email, name: row.name, role: row.role as UserRole };
+    return { id: row.id, email: row.email, name: row.name, role: row.role as UserRole, permissions: row.permissions ?? [] };
   } catch (e) {
     // `users` carries exactly one UNIQUE index (email) — `id` is generated — so
     // a 23505 on this INSERT can only mean the address is taken. Translating it

@@ -1,16 +1,20 @@
 // ── AGENT-OWNED: tRPC API ────────────────────────────────────────────────────
 // 三層權限：
 //   publicProcedure    任何人（瀏覽作品、送出洽詢、註冊）
-//   adminProcedure     只有 role='admin'（作品 CRUD、洽詢收件匣）
+//   adminProcedure     只有 role='admin'（帳號與助理管理）
+//   staffProcedure / permProcedure(權限)  管理者或被授權的行政助理（作品、洽詢、買家）
 // 權限一律在伺服器端檢查，前端只是跟著隱藏按鈕。
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { router, publicProcedure, adminProcedure, protectedProcedure } from "./_core/trpc";
+import { staffProcedure, permProcedure, assertCan } from "./permissions";
 import { authProvider, registerLocalUser, AuthError, EmailTakenError } from "./_core/auth";
 import { storageCommit, storageDeleteOwned, storageListByOwner, storagePutUrl, StorageError } from "./_core/storage";
 import * as q from "./db";
 import { writeArtworkCopy, AiNotConfiguredError } from "./services/ai-writer";
 import * as bq from "./buyers-db";
+import * as team from "./team-db";
+import { PERMISSION_KEYS } from "../shared/permissions";
 import { BUYER_TYPE_KEYS, BUYER_STATUS_KEYS } from "../shared/buyers";
 import {
   CATEGORY_KEYS,
@@ -189,7 +193,7 @@ const artworksRouter = router({
 
 // ── 作品（後台 admin） ──────────────────────────────────────────────────────
 const adminArtworksRouter = router({
-  list: adminProcedure
+  list: staffProcedure
     .input(
       z
         .object({
@@ -202,13 +206,14 @@ const adminArtworksRouter = router({
     )
     .query(({ input }) => q.listAdminArtworks(input ?? {})),
 
-  get: adminProcedure.input(z.object({ id: z.uuid() })).query(async ({ input }) => {
+  get: staffProcedure.input(z.object({ id: z.uuid() })).query(async ({ input }) => {
     const row = await q.getArtworkById(input.id);
     if (!row) throw new TRPCError({ code: "NOT_FOUND", message: "找不到這件作品。" });
     return row;
   }),
 
-  create: adminProcedure.input(artworkInput).mutation(async ({ input }) => {
+  create: permProcedure("artworks.edit").input(artworkInput).mutation(async ({ ctx, input }) => {
+    if (input.publishStatus === "published") assertCan(ctx.user, "artworks.publish", "你沒有發布／下架作品的權限，請存為草稿，由管理者發布。");
     if (input.priceMin != null && input.priceMax != null && input.priceMin > input.priceMax) {
       throw new TRPCError({ code: "BAD_REQUEST", message: "價格下限不可高於上限。" });
     }
@@ -236,8 +241,9 @@ const adminArtworksRouter = router({
    * 存草稿（新增）。只有作品名稱必填，其餘可空。
    * 若 publishStatus 是 published，則補做發布前的必填檢查 —— 草稿可以殘缺，上架不行。
    */
-  createDraft: adminProcedure.input(artworkDraftInput).mutation(async ({ input }) => {
+  createDraft: permProcedure("artworks.edit").input(artworkDraftInput).mutation(async ({ ctx, input }) => {
     const publishing = input.publishStatus === "published";
+    if (publishing) assertCan(ctx.user, "artworks.publish", "你沒有發布／下架作品的權限，請存為草稿，由管理者發布。");
     if (publishing) {
       const missing: string[] = [];
       if (!input.category) missing.push("類別");
@@ -287,11 +293,14 @@ const adminArtworksRouter = router({
   }),
 
   /** 存草稿（編輯）。同樣只有作品名稱必填。 */
-  updateDraft: adminProcedure
+  updateDraft: permProcedure("artworks.edit")
     .input(z.object({ id: z.uuid(), patch: artworkDraftInput.partial() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ ctx, input }) => {
       const current = await q.getArtworkById(input.id);
       if (!current) throw new TRPCError({ code: "NOT_FOUND", message: "找不到這件作品。" });
+      if (input.patch.publishStatus && input.patch.publishStatus !== current.publishStatus) {
+        assertCan(ctx.user, "artworks.publish", "你沒有發布／下架作品的權限，請存為草稿，由管理者發布。");
+      }
 
       const patch = { ...input.patch };
       const nextPublish = patch.publishStatus ?? current.publishStatus;
@@ -336,11 +345,14 @@ const adminArtworksRouter = router({
       return row;
     }),
 
-  update: adminProcedure
+  update: permProcedure("artworks.edit")
     .input(z.object({ id: z.uuid(), patch: artworkInput.partial() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ ctx, input }) => {
       const current = await q.getArtworkById(input.id);
       if (!current) throw new TRPCError({ code: "NOT_FOUND", message: "找不到這件作品。" });
+      if (input.patch.publishStatus && input.patch.publishStatus !== current.publishStatus) {
+        assertCan(ctx.user, "artworks.publish", "你沒有發布／下架作品的權限，請存為草稿，由管理者發布。");
+      }
 
       const patch = { ...input.patch };
       if (patch.priceMin != null && patch.priceMax != null && patch.priceMin > patch.priceMax) {
@@ -369,19 +381,19 @@ const adminArtworksRouter = router({
       return row;
     }),
 
-  remove: adminProcedure.input(z.object({ id: z.uuid() })).mutation(async ({ input }) => {
+  remove: permProcedure("artworks.delete").input(z.object({ id: z.uuid() })).mutation(async ({ input }) => {
     const ok = await q.deleteArtwork(input.id);
     if (!ok) throw new TRPCError({ code: "NOT_FOUND", message: "找不到這件作品。" });
     return { ok: true };
   }),
 
-  duplicate: adminProcedure.input(z.object({ id: z.uuid() })).mutation(async ({ input }) => {
+  duplicate: permProcedure("artworks.edit").input(z.object({ id: z.uuid() })).mutation(async ({ input }) => {
     const row = await q.duplicateArtwork(input.id);
     if (!row) throw new TRPCError({ code: "NOT_FOUND", message: "找不到這件作品。" });
     return row;
   }),
 
-  setStock: adminProcedure
+  setStock: permProcedure("artworks.edit")
     .input(z.object({ id: z.uuid(), stockStatus: stockEnum }))
     .mutation(async ({ input }) => {
       const row = await q.setStockStatus(input.id, input.stockStatus);
@@ -389,7 +401,7 @@ const adminArtworksRouter = router({
       return row;
     }),
 
-  stats: adminProcedure.query(() => q.artworkStats()),
+  stats: staffProcedure.query(() => q.artworkStats()),
 });
 
 // ── 洽詢 ────────────────────────────────────────────────────────────────────
@@ -419,13 +431,13 @@ const inquiriesRouter = router({
       return { id: row.id, ok: true };
     }),
 
-  list: adminProcedure
+  list: permProcedure("inquiries")
     .input(z.object({ status: inquiryStatusEnum.optional() }).optional())
     .query(({ input }) => q.listInquiries(input?.status)),
 
-  counts: adminProcedure.query(() => q.inquiryCounts()),
+  counts: permProcedure("inquiries").query(() => q.inquiryCounts()),
 
-  setStatus: adminProcedure
+  setStatus: permProcedure("inquiries")
     .input(z.object({ id: z.uuid(), status: inquiryStatusEnum }))
     .mutation(async ({ input }) => {
       const row = await q.setInquiryStatus(input.id, input.status);
@@ -531,7 +543,7 @@ function buyerValues(input: z.infer<typeof buyerInput>) {
 }
 
 const buyersRouter = router({
-  list: adminProcedure
+  list: permProcedure("buyers")
     .input(
       z
         .object({
@@ -544,11 +556,11 @@ const buyersRouter = router({
     )
     .query(({ input }) => bq.listBuyers(input)),
 
-  counts: adminProcedure.query(() => bq.buyerCounts()),
+  counts: permProcedure("buyers").query(() => bq.buyerCounts()),
 
-  create: adminProcedure.input(buyerInput).mutation(({ input }) => bq.createBuyer(buyerValues(input))),
+  create: permProcedure("buyers").input(buyerInput).mutation(({ input }) => bq.createBuyer(buyerValues(input))),
 
-  update: adminProcedure
+  update: permProcedure("buyers")
     .input(z.object({ id: z.uuid(), data: buyerInput }))
     .mutation(async ({ input }) => {
       const row = await bq.updateBuyer(input.id, buyerValues(input.data));
@@ -556,10 +568,10 @@ const buyersRouter = router({
       return row;
     }),
 
-  remove: adminProcedure.input(z.object({ id: z.uuid() })).mutation(({ input }) => bq.deleteBuyer(input.id)),
+  remove: permProcedure("buyers.delete").input(z.object({ id: z.uuid() })).mutation(({ input }) => bq.deleteBuyer(input.id)),
 
   /** 把一筆網站洽詢轉成買家名單（同一筆洽詢只會建立一次）。 */
-  fromInquiry: adminProcedure.input(z.object({ inquiryId: z.uuid() })).mutation(async ({ input }) => {
+  fromInquiry: permProcedure("buyers").input(z.object({ inquiryId: z.uuid() })).mutation(async ({ input }) => {
     const existing = await bq.buyerFromInquiry(input.inquiryId);
     if (existing) return { buyer: existing, created: false };
     const inq = await bq.getInquiry(input.inquiryId);
@@ -580,13 +592,67 @@ const buyersRouter = router({
   }),
 });
 
+// ── 團隊：行政助理帳號與權限（只有最高管理者）──────────────────────────────────
+const permsInput = z.array(z.enum(PERMISSION_KEYS)).max(PERMISSION_KEYS.length);
+
+const teamRouter = router({
+  list: adminProcedure.query(() => team.listAccounts()),
+
+  /** 由管理者直接建立一個行政助理帳號（助理用這組 email／密碼登入）。 */
+  createAssistant: adminProcedure
+    .input(
+      z.object({
+        email: z.email("請輸入正確的 email"),
+        name: z.string().trim().max(80).optional(),
+        password: z.string().min(8, "密碼至少 8 個字元"),
+        permissions: permsInput,
+      }),
+    )
+    .mutation(async ({ input }) => {
+      try {
+        const user = await registerLocalUser(input.email, input.password, input.name);
+        const row = await team.setRoleAndPermissions(user.id, "assistant", [...new Set(input.permissions)]);
+        if (!row) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "建立助理失敗，請再試一次。" });
+        return row;
+      } catch (e: unknown) {
+        if (e instanceof EmailTakenError) {
+          throw new TRPCError({
+            code: "CONFLICT",
+            message: "這個 email 已經註冊過。若是一般會員，可以在下方名單把他設為行政助理。",
+          });
+        }
+        throw e;
+      }
+    }),
+
+  /** 調整角色（助理 ↔ 一般會員）與助理權限。管理者帳號（包括自己）不能被修改。 */
+  update: adminProcedure
+    .input(z.object({ id: z.uuid(), role: z.enum(["assistant", "user"]), permissions: permsInput }))
+    .mutation(async ({ input }) => {
+      const target = await team.getAccount(input.id);
+      if (!target) throw new TRPCError({ code: "NOT_FOUND", message: "找不到這個帳號。" });
+      if (target.role === "admin") throw new TRPCError({ code: "FORBIDDEN", message: "最高管理者的權限不能修改。" });
+      const row = await team.setRoleAndPermissions(input.id, input.role, [...new Set(input.permissions)]);
+      if (!row) throw new TRPCError({ code: "NOT_FOUND", message: "找不到這個帳號。" });
+      return row;
+    }),
+
+  resetPassword: adminProcedure
+    .input(z.object({ id: z.uuid(), password: z.string().min(8, "密碼至少 8 個字元") }))
+    .mutation(async ({ input }) => {
+      const ok = await team.resetAssistantPassword(input.id, input.password);
+      if (!ok) throw new TRPCError({ code: "BAD_REQUEST", message: "只能重設行政助理的密碼。" });
+      return { ok: true };
+    }),
+});
+
 // ── AI 文案（後台 admin）────────────────────────────────────────────────────
 const aiRouter = router({
   /** 是否已設定 AI 金鑰（後台用來決定按鈕可不可以按）。 */
-  status: adminProcedure.query(() => ({ configured: !!process.env.ANTHROPIC_API_KEY })),
+  status: permProcedure("artworks.edit").query(() => ({ configured: !!process.env.ANTHROPIC_API_KEY })),
 
   /** 依作品資料產生短介、描述長文、策展筆記與配樂建議。不會直接存檔，由後台填入表單後再儲存。 */
-  writeCopy: adminProcedure
+  writeCopy: permProcedure("artworks.edit")
     .input(
       z.object({
         title: z.string().trim().min(1, "請先填寫作品名稱").max(120),
@@ -627,6 +693,7 @@ export const appRouter = router({
   files: filesRouter,
   ai: aiRouter,
   buyers: buyersRouter,
+  team: teamRouter,
 });
 
 export type AppRouter = typeof appRouter;

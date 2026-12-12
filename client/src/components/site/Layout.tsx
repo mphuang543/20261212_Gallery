@@ -1,3 +1,4 @@
+import { isStaff } from "@shared/permissions";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { Menu, X } from "lucide-react";
@@ -55,7 +56,7 @@ export function SiteLayout({ children }: { children: ReactNode }) {
                 {item.label}
               </Link>
             ))}
-            {user?.role === "admin" ? (
+            {isStaff(user) ? (
               <Link
                 to="/admin"
                 className="border border-ochre/50 px-4 py-2 text-[12px] tracking-[0.14em] text-ochre transition-colors hover:bg-ochre hover:text-primary-foreground"
@@ -89,10 +90,10 @@ export function SiteLayout({ children }: { children: ReactNode }) {
                 </Link>
               ))}
               <Link
-                to={user?.role === "admin" ? "/admin" : "/login"}
+                to={isStaff(user) ? "/admin" : "/login"}
                 className="text-sm tracking-[0.12em] text-ochre"
               >
-                {user?.role === "admin" ? "後台" : "登入"}
+                {isStaff(user) ? "後台" : "登入"}
               </Link>
             </div>
           </div>

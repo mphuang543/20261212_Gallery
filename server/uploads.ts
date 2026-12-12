@@ -8,6 +8,7 @@ import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { Context } from "hono";
 import { authProvider } from "./_core/auth";
+import { can } from "../shared/permissions";
 
 export const UPLOAD_HEADER = "x-gallery-upload";
 
@@ -51,8 +52,8 @@ export async function handleUpload(c: Context): Promise<Response> {
     return c.json({ error: "missing upload header" }, 400);
   }
   const user = await authProvider().getSession(c);
-  if (!user || user.role !== "admin") {
-    return c.json({ error: "只有管理者可以上傳檔案" }, 403);
+  if (!can(user, "artworks.edit")) {
+    return c.json({ error: "你沒有上傳檔案的權限" }, 403);
   }
 
   let file: unknown;

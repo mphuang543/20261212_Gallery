@@ -49,6 +49,7 @@ vi.mock("./db", () => ({
 }));
 
 vi.mock("./buyers-db", () => ({}));
+vi.mock("./team-db", () => ({}));
 
 const { sanitizeBasename } = await import("./routers");
 const { storageDeleteOwned, StorageError } = await import("./_core/storage");

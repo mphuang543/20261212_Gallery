@@ -1,3 +1,4 @@
+import { isStaff } from "@shared/permissions";
 import { useState, type FormEvent } from "react";
 import { Link, Redirect } from "wouter";
 import { useAuth } from "@/_core/useAuth";
@@ -24,7 +25,7 @@ export default function Login() {
     }
   }
 
-  if (user) return <Redirect to={user.role === "admin" ? "/admin" : "/"} />;
+  if (user) return <Redirect to={isStaff(user) ? "/admin" : "/"} />;
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-background px-5 py-16">

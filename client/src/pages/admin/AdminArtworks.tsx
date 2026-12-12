@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { Copy, ExternalLink, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { usePermission } from "@/_core/usePermission";
 import { trpc } from "@/_core/trpc";
 import {
   CATEGORIES,
@@ -32,6 +33,7 @@ export default function AdminArtworks() {
 
   const [, navigate] = useLocation();
   const utils = trpc.useUtils();
+  const perm = usePermission();
 
   const list = trpc.admin.artworks.list.useQuery({
     search: term.trim() || undefined,
@@ -288,6 +290,7 @@ export default function AdminArtworks() {
                           <ExternalLink className="h-4 w-4" />
                         </Link>
                       )}
+                      {perm.can("artworks.delete") && (
                       <button
                         type="button"
                         onClick={() => setConfirmDelete(a.id)}
@@ -296,6 +299,7 @@ export default function AdminArtworks() {
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
+                      )}
                     </div>
                   </td>
                 </tr>

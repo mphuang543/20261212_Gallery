@@ -18,6 +18,7 @@ vi.mock("./_core/storage", () => ({
   StorageError: class StorageError extends Error {},
 }));
 vi.mock("./db", () => ({ getArtworkById: vi.fn() }));
+vi.mock("./team-db", () => ({}));
 vi.mock("./buyers-db", () => ({
   listBuyers: vi.fn(),
   buyerCounts: vi.fn(),
@@ -32,7 +33,7 @@ vi.mock("./buyers-db", () => ({
 const bq = await import("./buyers-db");
 const q = await import("./db");
 
-const admin = { id: "00000000-0000-4000-8000-000000000001", email: "a@x.tw", name: "A", role: "admin" };
+const admin = { id: "00000000-0000-4000-8000-000000000001", email: "a@x.tw", name: "A", role: "admin", permissions: [] };
 const member = { ...admin, role: "user" };
 const inquiryId = "00000000-0000-4000-8000-0000000000aa";
 const artworkId = "00000000-0000-4000-8000-0000000000bb";

@@ -1,21 +1,27 @@
 import { useEffect, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
-import { ExternalLink, Images, Inbox, LayoutDashboard, LogOut, Plus, Users } from "lucide-react";
+import { ExternalLink, Images, Inbox, LayoutDashboard, LogOut, Plus, ShieldCheck, Users } from "lucide-react";
+import { usePermission } from "@/_core/usePermission";
+import type { PermissionKey } from "@shared/permissions";
 import { useAuth } from "@/_core/useAuth";
 import { trpc } from "@/_core/trpc";
 import { cn } from "@/lib/utils";
 
-const NAV = [
+type NavItem = { href: string; label: string; icon: typeof Images; exact?: boolean; perm?: PermissionKey; adminOnly?: boolean };
+const NAV: NavItem[] = [
   { href: "/admin", label: "總覽", icon: LayoutDashboard, exact: true },
   { href: "/admin/artworks", label: "作品管理", icon: Images },
-  { href: "/admin/inquiries", label: "洽詢收件匣", icon: Inbox },
-  { href: "/admin/buyers", label: "買家名單", icon: Users },
+  { href: "/admin/inquiries", label: "洽詢收件匣", icon: Inbox, perm: "inquiries" },
+  { href: "/admin/buyers", label: "買家名單", icon: Users, perm: "buyers" },
+  { href: "/admin/team", label: "團隊", icon: ShieldCheck, adminOnly: true },
 ];
 
 export function AdminLayout({ children }: { children: ReactNode }) {
   const [location, navigate] = useLocation();
-  const { user, logout } = useAuth();
-  const counts = trpc.inquiries.counts.useQuery(undefined, { enabled: user?.role === "admin" });
+  const { logout } = useAuth();
+  const perm = usePermission();
+  const counts = trpc.inquiries.counts.useQuery(undefined, { enabled: perm.can("inquiries") });
+  const nav = NAV.filter((n) => (n.adminOnly ? perm.isAdmin : n.perm ? perm.can(n.perm) : true));
   const newCount = counts.data?.rows.find((r) => r.status === "new")?.count ?? 0;
 
   useEffect(() => {
@@ -37,7 +43,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
               <span className="text-[10px] tracking-[0.28em] text-ochre">後台</span>
             </Link>
             <nav className="hidden items-center gap-1 md:flex">
-              {NAV.map((item) => {
+              {nav.map((item) => {
                 const active = item.exact ? location === item.href : location.startsWith(item.href);
                 const Icon = item.icon;
                 return (
@@ -62,6 +68,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
             </nav>
           </div>
           <div className="flex items-center gap-3">
+            {perm.can("artworks.edit") && (
             <Link
               to="/admin/artworks/new"
               className="hidden items-center gap-2 bg-ink px-4 py-2 text-[12px] tracking-[0.12em] text-primary-foreground transition-colors hover:bg-ochre sm:flex"
@@ -69,6 +76,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
               <Plus className="h-3.5 w-3.5" />
               新增作品
             </Link>
+            )}
             <Link
               to="/"
               className="hidden items-center gap-1.5 text-[12px] tracking-[0.1em] text-ink/50 transition-colors hover:text-ochre sm:flex"
@@ -87,7 +95,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
           </div>
         </div>
         <div className="flex gap-1 overflow-x-auto border-t border-hairline px-5 py-2 md:hidden">
-          {NAV.map((item) => {
+          {nav.map((item) => {
             const active = item.exact ? location === item.href : location.startsWith(item.href);
             return (
               <Link

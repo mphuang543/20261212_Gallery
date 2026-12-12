@@ -1,3 +1,4 @@
+import { isStaff } from "@shared/permissions";
 import { useState, type FormEvent } from "react";
 import { Link, Redirect } from "wouter";
 import { useAuth } from "@/_core/useAuth";
@@ -27,7 +28,7 @@ export default function Signup() {
     }
   }
 
-  if (user) return <Redirect to={user.role === "admin" ? "/admin" : "/"} />;
+  if (user) return <Redirect to={isStaff(user) ? "/admin" : "/"} />;
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-background px-5 py-16">
@@ -38,7 +39,7 @@ export default function Signup() {
         <p className="eyebrow mt-8">畫廊後台</p>
         <h1 className="mt-4 font-serif text-2xl text-ink">建立帳號</h1>
         <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-          給畫廊同仁使用。建立後即可進入後台新增作品、撰寫解說、查看洽詢。
+          給畫廊同仁使用。註冊後請管理者在後台「團隊」頁把你設為行政助理，就能協助輸入作品與資料。
         </p>
 
         {willBeAdmin && (

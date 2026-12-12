@@ -9,4 +9,6 @@ export interface SessionUser {
   email: string;
   name: string | null;
   role: UserRole;
+  /** 只對行政助理有意義；管理者一律擁有全部權限（見 shared/permissions.ts）。 */
+  permissions: string[];
 }

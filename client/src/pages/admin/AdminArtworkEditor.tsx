@@ -15,6 +15,7 @@ import { RichTextToolbar } from "@/components/admin/RichTextToolbar";
 import { ImageUrlManager } from "@/components/admin/ImageUrlManager";
 import { UploadButton } from "@/components/admin/UploadButton";
 import { AiCopyPanel } from "@/components/admin/AiCopyPanel";
+import { usePermission } from "@/_core/usePermission";
 import { RichText } from "@/components/site/RichText";
 import { cn } from "@/lib/utils";
 
@@ -155,6 +156,7 @@ export default function AdminArtworkEditor() {
   const id = params.id;
   const isNew = !id;
   const utils = trpc.useUtils();
+  const canPublish = usePermission().can("artworks.publish");
 
   const existing = trpc.admin.artworks.get.useQuery({ id: id ?? "" }, { enabled: Boolean(id) });
   const [form, setForm] = useState<FormState>(EMPTY);
@@ -374,6 +376,8 @@ export default function AdminArtworkEditor() {
                 看網站
               </Link>
             )}
+            {canPublish ? (
+              <>
             <button
               type="button"
               onClick={() => void save(false)}
@@ -392,6 +396,19 @@ export default function AdminArtworkEditor() {
               {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
               儲存並發布
             </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => void save()}
+                disabled={saving}
+                title="你沒有發布權限：儲存後維持目前的上架狀態，由管理者決定是否發布"
+                className="inline-flex items-center gap-2 bg-ink px-5 py-2.5 text-[12px] tracking-[0.1em] text-primary-foreground transition-colors hover:bg-ochre disabled:opacity-50"
+              >
+                {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
+                儲存
+              </button>
+            )}
           </div>
         </div>
         {errors.form && (
@@ -881,6 +898,8 @@ export default function AdminArtworkEditor() {
               {dirty ? "有未儲存的變更。" : "所有變更都已儲存。"}
             </p>
             <div className="flex gap-2">
+              {canPublish ? (
+                <>
               <button
                 type="button"
                 onClick={() => void save(false)}
@@ -897,6 +916,17 @@ export default function AdminArtworkEditor() {
               >
                 儲存並發布
               </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void save()}
+                  disabled={saving}
+                  className="bg-ink px-5 py-2.5 text-[12px] tracking-[0.1em] text-primary-foreground hover:bg-ochre disabled:opacity-50"
+                >
+                  儲存（由管理者發布）
+                </button>
+              )}
             </div>
           </div>
         </div>

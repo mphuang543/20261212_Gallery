@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { CalendarClock, ChevronDown, Compass, Mail, Phone, Plus, Search, Trash2 } from "lucide-react";
 import { trpc } from "@/_core/trpc";
+import { usePermission } from "@/_core/usePermission";
 import { AdminLayout, AdminPageHeader } from "@/components/admin/AdminLayout";
 import { EmptyState } from "@/components/site/EmptyState";
 import { cn } from "@/lib/utils";
@@ -257,6 +258,7 @@ export default function AdminBuyers() {
   const [error, setError] = useState<string | null>(null);
   const [showGuide, setShowGuide] = useState(false);
   const [confirmId, setConfirmId] = useState<string | null>(null);
+  const canDelete = usePermission().can("buyers.delete");
 
   const list = trpc.buyers.list.useQuery({
     q: qText.trim() || undefined,
@@ -519,7 +521,7 @@ export default function AdminBuyers() {
                             >
                               編輯
                             </button>
-                            {confirmId === b.id ? (
+                            {!canDelete ? null : confirmId === b.id ? (
                               <button
                                 type="button"
                                 onClick={() => {

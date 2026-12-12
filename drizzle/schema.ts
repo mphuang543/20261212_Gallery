@@ -15,7 +15,9 @@ export const users = pgTable("users", {
   email: text("email").notNull().unique(),
   passwordHash: text("password_hash"), // null for SSO-linked users (future)
   name: text("name"),
-  role: text("role").notNull().default("user"), // 'user' | 'admin'
+  role: text("role").notNull().default("user"), // 'user' | 'assistant' | 'admin'
+  // 行政助理的權限清單（見 shared/permissions.ts）；管理者不看這欄，一律全部權限。
+  permissions: jsonb("permissions").$type<string[]>().notNull().default([]),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

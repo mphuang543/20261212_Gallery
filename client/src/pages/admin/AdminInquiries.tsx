@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { Mail, Phone, UserPlus } from "lucide-react";
 import { trpc } from "@/_core/trpc";
+import { usePermission } from "@/_core/usePermission";
 import { INQUIRY_STATUS, INQUIRY_STATUS_KEYS, INTENTS, type InquiryStatusKey, type IntentKey } from "@shared/gallery";
 import { AdminLayout, AdminPageHeader } from "@/components/admin/AdminLayout";
 import { EmptyState } from "@/components/site/EmptyState";
@@ -23,6 +24,7 @@ export default function AdminInquiries() {
   });
 
   const [, navigate] = useLocation();
+  const canBuyers = usePermission().can("buyers");
   const toBuyer = trpc.buyers.fromInquiry.useMutation({
     onSuccess: () => {
       void utils.buyers.list.invalidate();
@@ -201,6 +203,7 @@ export default function AdminInquiries() {
                             ))}
                           </div>
                         </div>
+                        {canBuyers && (
                         <button
                           type="button"
                           disabled={toBuyer.isPending}
@@ -210,6 +213,7 @@ export default function AdminInquiries() {
                           <UserPlus className="h-3.5 w-3.5" />
                           加入買家名單
                         </button>
+                        )}
                         <p className="text-[11px] leading-relaxed text-muted-foreground">
                           收到時間：{new Date(q.createdAt).toLocaleString("zh-TW")}
                         </p>

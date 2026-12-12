@@ -1,4 +1,5 @@
 import { Link } from "wouter";
+import { usePermission } from "@/_core/usePermission";
 import { ArrowRight, Inbox, Plus } from "lucide-react";
 import { trpc } from "@/_core/trpc";
 import { CATEGORIES, INQUIRY_STATUS, STOCK, type StockKey } from "@shared/gallery";
@@ -7,8 +8,10 @@ import { EmptyState } from "@/components/site/EmptyState";
 
 export default function AdminOverview() {
   const stats = trpc.admin.artworks.stats.useQuery();
-  const inquiries = trpc.inquiries.list.useQuery();
-  const counts = trpc.inquiries.counts.useQuery();
+  const perm = usePermission();
+  const canInq = perm.can("inquiries");
+  const inquiries = trpc.inquiries.list.useQuery(undefined, { enabled: canInq });
+  const counts = trpc.inquiries.counts.useQuery(undefined, { enabled: canInq });
 
   const total = stats.data?.byCategory.reduce((s, r) => s + r.count, 0) ?? 0;
   const published = stats.data?.byPublish.find((r) => r.publishStatus === "published")?.count ?? 0;
