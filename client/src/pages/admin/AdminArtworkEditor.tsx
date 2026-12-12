@@ -31,6 +31,7 @@ interface FormState {
   displaySpace: string;
   targetBuyer: string;
   stockStatus: StockKey;
+  stockQuantity: string;
   publishStatus: "draft" | "published";
   summary: string;
   description: string;
@@ -57,6 +58,7 @@ const EMPTY: FormState = {
   displaySpace: "",
   targetBuyer: "",
   stockStatus: "available",
+  stockQuantity: "",
   publishStatus: "draft",
   summary: "",
   description: "",
@@ -181,6 +183,7 @@ export default function AdminArtworkEditor() {
       displaySpace: a.displaySpace ?? "",
       targetBuyer: a.targetBuyer ?? "",
       stockStatus: a.stockStatus as StockKey,
+      stockQuantity: a.stockQuantity == null ? "" : String(a.stockQuantity),
       publishStatus: a.publishStatus as "draft" | "published",
       summary: a.summary,
       description: a.description,
@@ -260,6 +263,7 @@ export default function AdminArtworkEditor() {
       displaySpace: form.displaySpace.trim() || null,
       targetBuyer: form.targetBuyer.trim() || null,
       stockStatus: form.stockStatus,
+      stockQuantity: num(form.stockQuantity),
       publishStatus: publishing ? ("published" as const) : ("draft" as const),
       summary: form.summary.trim(),
       description: form.description,
@@ -656,6 +660,20 @@ export default function AdminArtworkEditor() {
                     </option>
                   ))}
                 </select>
+              </Field>
+              <Field
+                label="現貨數量"
+                htmlFor="stockQuantity"
+                hint={form.category === "woodcarving" ? "木雕量產品請填寫，賣出後調整" : "單件創作留空即可"}
+              >
+                <input
+                  id="stockQuantity"
+                  className="field"
+                  value={form.stockQuantity}
+                  onChange={(e) => set("stockQuantity", e.target.value.replace(/[^\d]/g, ""))}
+                  inputMode="numeric"
+                  placeholder="留空＝不顯示數量"
+                />
               </Field>
               <Field label="排序" htmlFor="sortOrder" hint="數字越小越前面；同類別內比較">
                 <input

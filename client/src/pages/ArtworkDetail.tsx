@@ -154,7 +154,14 @@ export default function ArtworkDetail() {
                   <p className="mt-1 text-xs text-muted-foreground">{a.priceNote}</p>
                 )}
               </div>
-              <StockBadge status={a.stockStatus} />
+              <div className="flex flex-col items-end gap-1.5">
+                <StockBadge status={a.stockStatus} />
+                {a.stockQuantity != null && (
+                  <p className="text-xs tracking-[0.08em] text-muted-foreground">
+                    {a.stockQuantity > 0 ? `現貨 ${a.stockQuantity} 件` : "暫時缺貨，可預訂"}
+                  </p>
+                )}
+              </div>
             </div>
 
             <div className="mt-8">

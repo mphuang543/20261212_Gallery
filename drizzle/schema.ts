@@ -77,6 +77,8 @@ export const artworks = pgTable(
     displaySpace: text("display_space"),
     targetBuyer: text("target_buyer"),
     stockStatus: text("stock_status").notNull().default("available"), // available | reserved | sold | commission | archived
+    // 現貨數量：木雕等可量產品項使用；單件創作留空（null）。
+    stockQuantity: integer("stock_quantity"),
     publishStatus: text("publish_status").notNull().default("draft"), // draft | published
     summary: text("summary").notNull(),
     description: text("description").notNull().default(""), // markdown-lite 長文
