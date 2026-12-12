@@ -204,27 +204,30 @@
 }
 
 /* 後台表單的輸入框：比 shadcn 預設更安靜 */
-.field {
-  width: 100%;
-  background: #fffdf9;
-  border: 1px solid var(--input);
-  padding: 0.6rem 0.75rem;
-  font-size: 0.9375rem;
-  line-height: 1.6;
-  color: var(--ink);
-  outline: none;
-  transition: border-color 150ms ease, box-shadow 150ms ease;
-}
-.field:focus {
-  border-color: var(--ochre);
-  box-shadow: 0 0 0 3px rgba(138, 90, 59, 0.12);
-}
-.field::placeholder {
-  color: #a89e92;
-}
-.field-error {
-  border-color: #8c2f22;
-  background: #fdf6f4;
+/* 放在 components layer，讓 pl-9、lg:w-44 等 utility 可以覆寫 */
+@layer components {
+  .field {
+    width: 100%;
+    background: #fffdf9;
+    border: 1px solid var(--input);
+    padding: 0.6rem 0.75rem;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    color: var(--ink);
+    outline: none;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+  }
+  .field:focus {
+    border-color: var(--ochre);
+    box-shadow: 0 0 0 3px rgba(138, 90, 59, 0.12);
+  }
+  .field::placeholder {
+    color: #a89e92;
+  }
+  .field-error {
+    border-color: #8c2f22;
+    background: #fdf6f4;
+  }
 }
 
 /* 後台長文編輯器 */

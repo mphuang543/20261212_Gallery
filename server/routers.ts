@@ -10,6 +10,8 @@ import { authProvider, registerLocalUser, AuthError, EmailTakenError } from "./_
 import { storageCommit, storageDeleteOwned, storageListByOwner, storagePutUrl, StorageError } from "./_core/storage";
 import * as q from "./db";
 import { writeArtworkCopy, AiNotConfiguredError } from "./services/ai-writer";
+import * as bq from "./buyers-db";
+import { BUYER_TYPE_KEYS, BUYER_STATUS_KEYS } from "../shared/buyers";
 import {
   CATEGORY_KEYS,
   STOCK_KEYS,
@@ -489,6 +491,95 @@ const filesRouter = router({
   }),
 });
 
+// ── 潛力買家名單（後台 admin）────────────────────────────────────────────────
+const optText = (max: number) => z.string().trim().max(max).nullable().optional();
+const buyerInput = z.object({
+  name: z.string().trim().min(1, "請填寫單位或姓名").max(160),
+  contactPerson: optText(120),
+  buyerType: z.enum(BUYER_TYPE_KEYS).default("other"),
+  interestedCategories: z.array(categoryEnum).max(4).default([]),
+  status: z.enum(BUYER_STATUS_KEYS).default("prospect"),
+  email: optText(200),
+  phone: optText(60),
+  region: optText(80),
+  source: optText(200),
+  budgetNote: optText(300),
+  notes: optText(10_000),
+  nextFollowUp: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "日期格式應為 YYYY-MM-DD")
+    .nullable()
+    .optional()
+    .or(z.literal("").transform(() => null)),
+});
+
+function buyerValues(input: z.infer<typeof buyerInput>) {
+  return {
+    name: input.name,
+    contactPerson: nullify(input.contactPerson),
+    buyerType: input.buyerType,
+    interestedCategories: [...new Set(input.interestedCategories)],
+    status: input.status,
+    email: nullify(input.email),
+    phone: nullify(input.phone),
+    region: nullify(input.region),
+    source: nullify(input.source),
+    budgetNote: nullify(input.budgetNote),
+    notes: nullify(input.notes),
+    nextFollowUp: input.nextFollowUp ?? null,
+  };
+}
+
+const buyersRouter = router({
+  list: adminProcedure
+    .input(
+      z
+        .object({
+          q: z.string().trim().max(100).optional(),
+          type: z.enum(BUYER_TYPE_KEYS).optional(),
+          status: z.enum(BUYER_STATUS_KEYS).optional(),
+          category: categoryEnum.optional(),
+        })
+        .default({}),
+    )
+    .query(({ input }) => bq.listBuyers(input)),
+
+  counts: adminProcedure.query(() => bq.buyerCounts()),
+
+  create: adminProcedure.input(buyerInput).mutation(({ input }) => bq.createBuyer(buyerValues(input))),
+
+  update: adminProcedure
+    .input(z.object({ id: z.uuid(), data: buyerInput }))
+    .mutation(async ({ input }) => {
+      const row = await bq.updateBuyer(input.id, buyerValues(input.data));
+      if (!row) throw new TRPCError({ code: "NOT_FOUND", message: "找不到這位買家。" });
+      return row;
+    }),
+
+  remove: adminProcedure.input(z.object({ id: z.uuid() })).mutation(({ input }) => bq.deleteBuyer(input.id)),
+
+  /** 把一筆網站洽詢轉成買家名單（同一筆洽詢只會建立一次）。 */
+  fromInquiry: adminProcedure.input(z.object({ inquiryId: z.uuid() })).mutation(async ({ input }) => {
+    const existing = await bq.buyerFromInquiry(input.inquiryId);
+    if (existing) return { buyer: existing, created: false };
+    const inq = await bq.getInquiry(input.inquiryId);
+    if (!inq) throw new TRPCError({ code: "NOT_FOUND", message: "找不到這筆洽詢。" });
+    const artwork = inq.artworkId ? await q.getArtworkById(inq.artworkId) : null;
+    const buyer = await bq.createBuyer({
+      name: inq.name,
+      buyerType: inq.intent === "public_art" ? "developer" : "individual",
+      interestedCategories: artwork ? [artwork.category] : inq.intent === "public_art" ? ["public_art"] : [],
+      status: "contacted",
+      email: inq.email,
+      phone: inq.phone,
+      source: "網站洽詢",
+      notes: `${new Date(inq.createdAt).toLocaleDateString("zh-TW")} 網站洽詢${artwork ? `《${artwork.title}》` : ""}：\n${inq.message}`,
+      sourceInquiryId: inq.id,
+    });
+    return { buyer, created: true };
+  }),
+});
+
 // ── AI 文案（後台 admin）────────────────────────────────────────────────────
 const aiRouter = router({
   /** 是否已設定 AI 金鑰（後台用來決定按鈕可不可以按）。 */
@@ -535,6 +626,7 @@ export const appRouter = router({
   inquiries: inquiriesRouter,
   files: filesRouter,
   ai: aiRouter,
+  buyers: buyersRouter,
 });
 
 export type AppRouter = typeof appRouter;

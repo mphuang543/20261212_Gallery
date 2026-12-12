@@ -112,3 +112,27 @@ export const inquiries = pgTable(
   },
   (t) => [index("inquiries_status_idx").on(t.status), index("inquiries_artwork_idx").on(t.artworkId)],
 );
+
+// 潛力買家名單 — 只有 admin 能讀寫。用來追蹤公共藝術標案單位、建商、收藏家、通路等開發進度。
+export const buyers = pgTable(
+  "buyers",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: text("name").notNull(), // 單位或個人名稱
+    contactPerson: text("contact_person"), // 聯絡窗口
+    buyerType: text("buyer_type").notNull().default("other"), // 見 shared/buyers.ts BUYER_TYPE_KEYS
+    interestedCategories: jsonb("interested_categories").$type<string[]>().notNull().default([]),
+    status: text("status").notNull().default("prospect"), // prospect | contacted | negotiating | won | lost
+    email: text("email"),
+    phone: text("phone"),
+    region: text("region"), // 地區
+    source: text("source"), // 來源：標案公告、藝博會、介紹、網站洽詢…
+    budgetNote: text("budget_note"), // 預算或規模
+    notes: text("notes"), // 聯繫紀錄與備註
+    nextFollowUp: text("next_follow_up"), // 下次跟進日期 YYYY-MM-DD
+    sourceInquiryId: uuid("source_inquiry_id").references(() => inquiries.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("buyers_status_idx").on(t.status), index("buyers_type_idx").on(t.buyerType)],
+);

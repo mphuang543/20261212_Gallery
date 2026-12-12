@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
-import { ExternalLink, Images, Inbox, LayoutDashboard, LogOut, Plus } from "lucide-react";
+import { ExternalLink, Images, Inbox, LayoutDashboard, LogOut, Plus, Users } from "lucide-react";
 import { useAuth } from "@/_core/useAuth";
 import { trpc } from "@/_core/trpc";
 import { cn } from "@/lib/utils";
@@ -9,6 +9,7 @@ const NAV = [
   { href: "/admin", label: "總覽", icon: LayoutDashboard, exact: true },
   { href: "/admin/artworks", label: "作品管理", icon: Images },
   { href: "/admin/inquiries", label: "洽詢收件匣", icon: Inbox },
+  { href: "/admin/buyers", label: "買家名單", icon: Users },
 ];
 
 export function AdminLayout({ children }: { children: ReactNode }) {

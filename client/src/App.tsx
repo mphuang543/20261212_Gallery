@@ -10,6 +10,7 @@ import Signup from "./pages/Signup";
 import AdminOverview from "./pages/admin/AdminOverview";
 import AdminArtworks from "./pages/admin/AdminArtworks";
 import AdminArtworkEditor from "./pages/admin/AdminArtworkEditor";
+import AdminBuyers from "./pages/admin/AdminBuyers";
 import AdminInquiries from "./pages/admin/AdminInquiries";
 
 /** 後台守門：登入且 role=admin。伺服器端另外再檢查一次，前端只是體驗。 */
@@ -71,6 +72,11 @@ export default function App() {
       <Route path="/admin/artworks/:id">
         <AdminOnly>
           <AdminArtworkEditor />
+        </AdminOnly>
+      </Route>
+      <Route path="/admin/buyers">
+        <AdminOnly>
+          <AdminBuyers />
         </AdminOnly>
       </Route>
       <Route path="/admin/inquiries">

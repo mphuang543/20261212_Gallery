@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Link } from "wouter";
-import { Mail, Phone } from "lucide-react";
+import { Link, useLocation } from "wouter";
+import { Mail, Phone, UserPlus } from "lucide-react";
 import { trpc } from "@/_core/trpc";
 import { INQUIRY_STATUS, INQUIRY_STATUS_KEYS, INTENTS, type InquiryStatusKey, type IntentKey } from "@shared/gallery";
 import { AdminLayout, AdminPageHeader } from "@/components/admin/AdminLayout";
@@ -19,6 +19,15 @@ export default function AdminInquiries() {
     onSuccess: () => {
       void utils.inquiries.list.invalidate();
       void utils.inquiries.counts.invalidate();
+    },
+  });
+
+  const [, navigate] = useLocation();
+  const toBuyer = trpc.buyers.fromInquiry.useMutation({
+    onSuccess: () => {
+      void utils.buyers.list.invalidate();
+      void utils.buyers.counts.invalidate();
+      navigate("/admin/buyers");
     },
   });
 
@@ -192,6 +201,15 @@ export default function AdminInquiries() {
                             ))}
                           </div>
                         </div>
+                        <button
+                          type="button"
+                          disabled={toBuyer.isPending}
+                          onClick={() => toBuyer.mutate({ inquiryId: q.id })}
+                          className="inline-flex items-center gap-2 border border-ochre/50 px-3 py-1.5 text-[11px] tracking-[0.08em] text-ochre hover:bg-ochre hover:text-primary-foreground disabled:opacity-50"
+                        >
+                          <UserPlus className="h-3.5 w-3.5" />
+                          加入買家名單
+                        </button>
                         <p className="text-[11px] leading-relaxed text-muted-foreground">
                           收到時間：{new Date(q.createdAt).toLocaleString("zh-TW")}
                         </p>
