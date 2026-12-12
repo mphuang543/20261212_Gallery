@@ -1,3 +1,4 @@
+import "dotenv/config"; // 讓 .env 的 PORT / API_PORT 也套用到前端開發伺服器
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
@@ -30,6 +31,8 @@ export default defineConfig({
   root: path.resolve(import.meta.dirname, "client"),
   server: {
     port: WEB_PORT,
+    // 埠號被佔用時直接報錯，不要自動改用下一個埠（會撞到 API 的埠）
+    strictPort: true,
     host: true,
     // This dev server is reachable from the public internet: a preview share
     // link (platform-side `create_preview_share_link`) proxies straight to this

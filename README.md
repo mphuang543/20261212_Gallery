@@ -24,6 +24,8 @@ pnpm dev                      # 啟動網站
 
 打開 http://localhost:3000 就能看到網站。
 
+> 如果出現「Port 3000 is already in use」，代表電腦上有別的程式用了 3000，請在 `.env` 把 `PORT` 和 `API_PORT` 改成 `5173`、`5174`，網址改用 http://localhost:5173 。
+
 **第一個註冊的帳號會成為管理者**：到 http://localhost:3000/signup 註冊，之後就能進入後台 http://localhost:3000/admin。
 
 之後每次使用只要：`docker compose up -d` 再 `pnpm dev`。
