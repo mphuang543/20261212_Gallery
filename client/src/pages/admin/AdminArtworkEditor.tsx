@@ -370,7 +370,7 @@ export default function AdminArtworkEditor() {
             )}
             <button
               type="button"
-              onClick={() => save(false)}
+              onClick={() => void save(false)}
               disabled={saving}
               className="inline-flex items-center gap-2 border border-ink/25 px-5 py-2.5 text-[12px] tracking-[0.1em] text-ink transition-colors hover:border-ochre hover:text-ochre disabled:opacity-50"
             >
@@ -379,7 +379,7 @@ export default function AdminArtworkEditor() {
             </button>
             <button
               type="button"
-              onClick={() => save(true)}
+              onClick={() => void save(true)}
               disabled={saving}
               className="inline-flex items-center gap-2 bg-ink px-5 py-2.5 text-[12px] tracking-[0.1em] text-primary-foreground transition-colors hover:bg-ochre disabled:opacity-50"
             >
@@ -846,7 +846,7 @@ export default function AdminArtworkEditor() {
             <div className="flex gap-2">
               <button
                 type="button"
-                onClick={() => save(false)}
+                onClick={() => void save(false)}
                 disabled={saving}
                 className="border border-ink/25 px-5 py-2.5 text-[12px] tracking-[0.1em] text-ink hover:border-ochre hover:text-ochre disabled:opacity-50"
               >
@@ -854,7 +854,7 @@ export default function AdminArtworkEditor() {
               </button>
               <button
                 type="button"
-                onClick={() => save(true)}
+                onClick={() => void save(true)}
                 disabled={saving}
                 className="bg-ink px-5 py-2.5 text-[12px] tracking-[0.1em] text-primary-foreground hover:bg-ochre disabled:opacity-50"
               >

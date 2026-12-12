@@ -158,7 +158,7 @@ export default function ArtworkDetail() {
             </div>
 
             <div className="mt-8">
-              <AudioPlayer url={a.musicUrl} title={a.musicTitle} />
+              <AudioPlayer key={a.musicUrl ?? ""} url={a.musicUrl} title={a.musicTitle} />
             </div>
 
             <a

@@ -40,7 +40,7 @@ function BlockView({ block }: { block: Block }) {
           ))}
         </ul>
       );
-    default:
+    case "p":
       return (
         <p>
           <Inlines inlines={block.inlines} />

@@ -38,7 +38,7 @@ export default function Login() {
           後台只開放給畫廊同仁。訪客不需要登入就能瀏覽作品與送出洽詢。
         </p>
 
-        <form onSubmit={onSubmit} className="mt-8 space-y-5">
+        <form onSubmit={(e) => void onSubmit(e)} className="mt-8 space-y-5">
           <div>
             <label htmlFor="email" className="mb-2 block text-xs tracking-[0.12em] text-ink/70">
               Email

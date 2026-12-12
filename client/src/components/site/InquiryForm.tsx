@@ -89,7 +89,7 @@ export function InquiryForm({
   }
 
   return (
-    <form onSubmit={onSubmit} className={cn("space-y-5", compact && "space-y-4")}>
+    <form onSubmit={(e) => void onSubmit(e)} className={cn("space-y-5", compact && "space-y-4")}>
       <div className="grid gap-5 sm:grid-cols-2">
         <div>
           <label htmlFor="inq-name" className="mb-2 block text-xs tracking-[0.12em] text-ink/70">

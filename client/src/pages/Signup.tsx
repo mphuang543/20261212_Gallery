@@ -47,7 +47,7 @@ export default function Signup() {
           </p>
         )}
 
-        <form onSubmit={onSubmit} className="mt-8 space-y-5">
+        <form onSubmit={(e) => void onSubmit(e)} className="mt-8 space-y-5">
           <div>
             <label htmlFor="name" className="mb-2 block text-xs tracking-[0.12em] text-ink/70">
               姓名（選填）

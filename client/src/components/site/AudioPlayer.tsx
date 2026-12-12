@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Pause, Play } from "lucide-react";
 
 /** 作品配樂：一個按鈕、一條細進度線，不做成播放器面板。 */
@@ -7,12 +7,6 @@ export function AudioPlayer({ url, title }: { url?: string | null; title?: strin
   const [playing, setPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
   const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    setPlaying(false);
-    setProgress(0);
-    setFailed(false);
-  }, [url]);
 
   if (!url) return null;
 

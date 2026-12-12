@@ -1,0 +1,16 @@
+# 本機開發用的 PostgreSQL。啟動：docker compose up -d
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: gallery
+      POSTGRES_PASSWORD: gallery
+      POSTGRES_DB: gallery
+    ports:
+      - "5432:5432"
+    volumes:
+      - gallery-pgdata:/var/lib/postgresql/data
+
+volumes:
+  gallery-pgdata:

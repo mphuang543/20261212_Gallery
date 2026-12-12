@@ -24,13 +24,16 @@ function Wordmark() {
   );
 }
 
+const CURRENT_YEAR = new Date().getFullYear();
+
 export function SiteLayout({ children }: { children: ReactNode }) {
   const [location] = useLocation();
   const { user } = useAuth();
-  const [open, setOpen] = useState(false);
+  // 選單開啟狀態綁定當下路徑：換頁後自動視為關閉，不必在 effect 裡 setState。
+  const [openAt, setOpenAt] = useState<string | null>(null);
+  const open = openAt === location;
 
   useEffect(() => {
-    setOpen(false);
     window.scrollTo(0, 0);
   }, [location]);
 
@@ -72,7 +75,7 @@ export function SiteLayout({ children }: { children: ReactNode }) {
             type="button"
             className="md:hidden"
             aria-label="開啟選單"
-            onClick={() => setOpen((v) => !v)}
+            onClick={() => setOpenAt(open ? null : location)}
           >
             {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -138,7 +141,7 @@ export function SiteLayout({ children }: { children: ReactNode }) {
             </div>
           </div>
           <div className="mt-14 flex flex-col gap-2 border-t border-hairline pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-            <p>© {new Date().getFullYear()} 礫石畫廊 Lishi Gallery</p>
+            <p>© {CURRENT_YEAR} 礫石畫廊 Lishi Gallery</p>
             <p>本站作品資料含範例內容，標示「範例」者待替換為真實作品。</p>
           </div>
         </div>
