@@ -28,7 +28,7 @@ pnpm dev                      # 啟動網站
 
 **第一個註冊的帳號會成為管理者**：到 http://localhost:3000/signup 註冊，之後就能進入後台 http://localhost:3000/admin。
 
-之後每次使用只要：`docker compose up -d` 再 `pnpm dev`。
+之後每次使用只要：`docker compose up -d` 再 `pnpm dev`（`pnpm dev` 會先自動更新資料庫結構）。
 
 ## 後台功能
 
