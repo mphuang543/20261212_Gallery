@@ -9,6 +9,7 @@ import { router, publicProcedure, adminProcedure, protectedProcedure } from "./_
 import { authProvider, registerLocalUser, AuthError, EmailTakenError } from "./_core/auth";
 import { storageCommit, storageDeleteOwned, storageListByOwner, storagePutUrl, StorageError } from "./_core/storage";
 import * as q from "./db";
+import { writeArtworkCopy, AiNotConfiguredError } from "./services/ai-writer";
 import {
   CATEGORY_KEYS,
   STOCK_KEYS,
@@ -22,6 +23,7 @@ import {
   isInquiryStatus,
   slugifyTitle,
   randomSlugSuffix,
+  CATEGORY_MAP,
 } from "../shared/gallery";
 
 // ── 共用 zod 片段 ───────────────────────────────────────────────────────────
@@ -487,12 +489,52 @@ const filesRouter = router({
   }),
 });
 
+// ── AI 文案（後台 admin）────────────────────────────────────────────────────
+const aiRouter = router({
+  /** 是否已設定 AI 金鑰（後台用來決定按鈕可不可以按）。 */
+  status: adminProcedure.query(() => ({ configured: !!process.env.ANTHROPIC_API_KEY })),
+
+  /** 依作品資料產生短介、描述長文、策展筆記與配樂建議。不會直接存檔，由後台填入表單後再儲存。 */
+  writeCopy: adminProcedure
+    .input(
+      z.object({
+        title: z.string().trim().min(1, "請先填寫作品名稱").max(120),
+        subtitle: z.string().trim().max(160).nullable().optional(),
+        category: categoryEnum,
+        medium: z.string().trim().max(160).nullable().optional(),
+        dimensions: z.string().trim().max(160).nullable().optional(),
+        year: z.number().int().min(1900).max(2100).nullable().optional(),
+        edition: z.string().trim().max(120).nullable().optional(),
+        displaySpace: z.string().trim().max(300).nullable().optional(),
+        targetBuyer: z.string().trim().max(300).nullable().optional(),
+        coverImageUrl: z.string().trim().max(600).nullable().optional(),
+        notes: z.string().trim().max(2000).nullable().optional(),
+        tone: z.enum(["poetic", "professional", "warm"]).default("poetic"),
+      }),
+    )
+    .mutation(async ({ input }) => {
+      try {
+        return await writeArtworkCopy({ ...input, categoryLabel: CATEGORY_MAP[input.category].name });
+      } catch (e) {
+        if (e instanceof AiNotConfiguredError) {
+          throw new TRPCError({ code: "PRECONDITION_FAILED", message: e.message });
+        }
+        console.error("[ai.writeCopy]", e);
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: e instanceof Error && e.message.startsWith("AI") ? e.message : "AI 文案產生失敗，請稍後再試一次。",
+        });
+      }
+    }),
+});
+
 export const appRouter = router({
   auth: authRouter,
   artworks: artworksRouter,
   admin: router({ artworks: adminArtworksRouter }),
   inquiries: inquiriesRouter,
   files: filesRouter,
+  ai: aiRouter,
 });
 
 export type AppRouter = typeof appRouter;

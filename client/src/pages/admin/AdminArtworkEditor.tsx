@@ -14,6 +14,7 @@ import { AdminLayout } from "@/components/admin/AdminLayout";
 import { RichTextToolbar } from "@/components/admin/RichTextToolbar";
 import { ImageUrlManager } from "@/components/admin/ImageUrlManager";
 import { UploadButton } from "@/components/admin/UploadButton";
+import { AiCopyPanel } from "@/components/admin/AiCopyPanel";
 import { RichText } from "@/components/site/RichText";
 import { cn } from "@/lib/utils";
 
@@ -725,6 +726,14 @@ export default function AdminArtworkEditor() {
             title="作品解說"
             description="這是訪客停留最久的地方。可以寫長文，用工具列加標題、粗體、項目與引言，右側即時看到排版結果。"
           >
+            <AiCopyPanel
+              facts={{ ...form, coverImageUrl: form.imageUrls[0] ?? null }}
+              onApply={(r) => {
+                set("summary", r.summary);
+                set("description", r.description);
+                set("curatorialNote", r.curatorialNote);
+              }}
+            />
             <div className="mb-3 flex items-center gap-1 border border-hairline bg-secondary/40 p-1">
               {(
                 [
